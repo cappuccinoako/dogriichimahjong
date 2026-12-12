@@ -25,13 +25,19 @@ class Tile():
 
 class Wall():
     def __init__(self, red_fives: bool) -> None:
-        self._tiles = self._generate_tiles(red_fives)
-        self._shuffle()
+        tiles = self._generate_tiles(red_fives)
+        self._shuffle(tiles)
+        self._tiles: tuple[Tile, ...] = tuple(tiles)
 
-        #TODO: fix magic number galor
+        #TODO: fix magic number galore
+        #probably shit like
+        #YONMA = {DEAD_WALL_SIZE = 14
+        #RINSHAN_TILE_COUNT = 4
+        #MAX_DORA_INDICATORS = 5}
         self._live_start = 0
         self._live_end = 122
         self._rinshan_start = 135
+        self._rinshan_count = 0
         self._revealed_dora_count = 1
         self._dora_start = 131
 
@@ -47,19 +53,31 @@ class Wall():
                     else:
                         tiles.append(Tile(number=number, suit=suit))
         return tiles
-
-    def _shuffle(self) -> None:
-        tiles_count = len(self._tiles)
-        for i in range(tiles_count - 1, 0, -1):
-            random_index = random.randint(0, i)
-            self._tiles[i], self._tiles[random_index] = self._tiles[random_index], self._tiles[i]
-
+    
     @property
     def remaining(self) -> int:
         return self._live_end - self._live_start
 
-    def _reveal_new_dora(self):
-        if self._revealed_dora_count == 5:
+    @property
+    def dora_indicators(self) -> list[Tile]:
+        start = self._dora_start
+        stop = self._dora_start - (self._revealed_dora_count * 2)
+        return list(self._tiles[start:stop:-2])
+
+    @property
+    def ura_dora_indicators(self) -> list[Tile]:
+        start = self._dora_start - 1
+        stop = self._dora_start - (self._revealed_dora_count * 2) - 1
+        return list(self._tiles[start:stop:-2])
+
+    def _shuffle(self, tile) -> None:
+        tiles_count = len(tile)
+        for i in range(tiles_count - 1, 0, -1):
+            random_index = random.randint(0, i)
+            tile[i], tile[random_index] = tile[random_index], tile[i]
+
+    def reveal_new_dora(self) -> None:
+        if self._revealed_dora_count >= 5:
             raise RuntimeError("Cannot reveal more than 5 doras")
         self._revealed_dora_count += 1
 
@@ -71,18 +89,25 @@ class Wall():
         return result_tile
 
     def draw_many(self, count: int) -> list[Tile]:
-        result_tile = []
-        for _ in range(count):
-            result_tile.append(self._tiles[self._live_start])
-            self._live_start += 1
-        return result_tile
+        if type(count) is not int:
+            raise TypeError("Tile count must be an integer")
+        if count <= 0:
+            raise ValueError("Tile count must be positive")
+        if count > self.remaining:
+            raise RuntimeError("Cannot draw more than remaining live wall")
+        result_tile = self._tiles[self._live_start:(self._live_start + count)]
+        self._live_start += count
+        return list(result_tile)
 
     def draw_rinshan(self) -> Tile:
-        if self._rinshan_start == self._dora_start:
-            raise RuntimeError("Out of rinshan tile")
-        result_tile = self._tiles[self._rinshan_start]
-        self._rinshan_start -= 1
+        #TODO: fix magic_number (should be implemented with yonma, sanma)
+        if self._rinshan_count >= 4:
+            raise RuntimeError("No more rinshan tile to draw")
+        if self.remaining <= 0:
+            raise RuntimeError("No live wall remaining")
+        result_tile = self._tiles[self._rinshan_start - self._rinshan_count]
         self._live_end -= 1
+        self._rinshan_count += 1
         return result_tile
 
 class Player():
@@ -92,21 +117,28 @@ class Player():
         self.discard_pile = []
         pass
 
-    def receive_tile(self, tile: Tile) -> None:
-        pass
-
-    def discard(self, tile: Tile) -> Tile:
-        return tile
+    
 
 class Hand():
     def __init__(self) -> None:
         self._concealed_tiles: list[Tile] = []
-        self._opened_tiles: list[tuple[Tile]] = []
+        self._melds: list[list[Tile]] = []
         pass
 
+    def receive_tile(self, tile: Tile) -> None:
+        raise NotImplementedError
+
+    def discard(self, tile: Tile) -> Tile:
+        return tile
+    
     @property
     def is_tenpai(self) -> bool:
-        return True
+        raise NotImplementedError
+    
+
+class Discard():
+    def __init__(self) -> None:
+        pass
 
 class Game():
     def __init__(self) -> None:
