@@ -1,4 +1,4 @@
-from jong.app import Tile
+from jong.tile import Tile
 
 def test_regular_rank():
     tile = Tile(3, "m")

@@ -1,5 +1,6 @@
 import pytest
-from jong.app import Tile, Wall
+from jong.wall import Wall
+from jong.tile import Tile
 from collections import Counter
 
 @pytest.fixture(params=[True, False])

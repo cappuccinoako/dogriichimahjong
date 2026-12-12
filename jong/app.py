@@ -114,8 +114,11 @@ class Player():
     def __init__(self) -> None:
         self._hand = Hand()
         self._is_riichi: bool = False
-        self.discard_pile = []
+        self.discard_pile = Discard()
         pass
+
+    def receive_initial_tiles(self, tiles: list[Tile]) -> None:
+        self._hand.receive_tiles(tiles)
 
     
 
@@ -125,11 +128,11 @@ class Hand():
         self._melds: list[list[Tile]] = []
         pass
 
-    def receive_tile(self, tile: Tile) -> None:
-        raise NotImplementedError
+    def receive_tiles(self, tile: list[Tile]) -> None:
+        self._concealed_tiles.extend(tile)
 
     def discard(self, tile: Tile) -> Tile:
-        return tile
+        raise NotImplementedError
     
     @property
     def is_tenpai(self) -> bool:
